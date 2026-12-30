@@ -8,7 +8,7 @@ full='--noask' in A          # the game never calls ask(): bank 7 is free to the
 g,b=A[:2]; B=[open(f'{b}.b{i}','rb').read() if os.path.exists(f'{b}.b{i}') else b'' for i in range(4,8)]; keep=B[2] in(b'',b'\0')
 bin_=bytearray(open(g+'.bin','rb').read()); m=open(g+'.map').read(); at=int(re.search(r'([0-9A-F]{8})\s+_ov_tab\b',m)[1],16)-0x100; ov=sorted(((n,zx0(open(f'{g}.ov{n}','rb').read())) for n in range(1,8) if n not in dc and os.path.exists(f'{g}.ov{n}')),key=lambda t:-len(t[1]))
 for n,d in ov:
-    fit=[i for i in(0,1,3) if len(B[i])+len(d)<=(16384 if i<3 or full else 16384)]
+    fit=[i for i in(0,1,2,3) if len(B[i])+len(d)<=(16384 if i<3 or full else 16384)]
     if not fit: sys.exit(f'no room for overlay {n}: {len(d)}, banks {[len(x) for x in B]}')
     i=min(fit,key=lambda i:-len(B[i])); a=0x4000+len(B[i]); B[i]+=d; bin_[at+n*5:at+n*5+5]=bytes([4+i,a&255,a>>8,len(d)&255,len(d)>>8])
 open(g+'.bin','wb').write(bin_)

@@ -13,7 +13,7 @@ void in(void){
  for(i=0;i!=11;i++){ n=keymap[i]; if(z) keymap[i]=n|=keyacc[i]; keyacc[i]=0; b=n&~old[i]; old[i]=n;
   if(b) for(m=0;m!=8;m++) if(b&(1<<m)){ u8 c=kt[(u8)((i<<3)+m)]; if(c) key=c; } }
  if(key>=K_F(1)&&key<=K_F(5)&&KEYDOWN(KN_SHIFT)) key=key==K_F(5)?K_F(0):key+5;
- n=keymap[11]; if(z) n|=keyacc[11]; keyacc[11]=0; joy=n&63;
+ n=keymap[11]; if(z) n|=keyacc[11]; keyacc[11]=0; if((n&3)==3||(n&12)==12) n=0; joy=n&63;   /* left + right together: that is a mouse, not a joystick */
  n=keymap[8]; if(n&1) joy|=J_FIRE; if(n&16) joy|=J_LEFT; if(n&32) joy|=J_UP; if(n&64) joy|=J_DOWN; if(n&128) joy|=J_RIGHT;
  n=joy&15;
  if(n&&n==lastj){ if(!--rep){ hit=n; rep=4; } else hit=0; }
@@ -30,8 +30,8 @@ void nokeys(void){ do in(); while(joy||key); }
 u8 waitkey(void){ nokeys(); for(;;){ in(); if(hit&J_FIRE) return 13; if(key) return key; if(hit) return 1; } }
 u8 wait_or_key(u16 f){ while(f--){ in(); if(hit||key) return 1; } return 0; }
 void ch(u8 x,u8 y,char c){ if(y>24) return; putg(x,y,font8+((u16)(u8)(c-32)<<3)); }
-void txt(u8 x,u8 y,const char*s){ while(*s) ch(x++,y,*s++); }
-void txtw(u8 x,u8 y,u8 w,const char*s){ while(w--){ if(*s) ch(x++,y,*s++); else ch(x++,y,' '); } }
+void txtw(u8 x,u8 y,u8 w,const char*s){ if(x>39||y>24) return; if(w>40-x) w=40-x; if(w) ptxt(x,y,s,w); }
+void txt(u8 x,u8 y,const char*s){ u8 n=0; const char*p=s; while(*p++) n++; txtw(x,y,n,s); }
 void ctr(u8 y,const char*s){ u8 n=0; const char*p=s; while(*p++) n++; txt(20-(n>>1),y,s); }
 static char nb[12];
 char*ntoa_(s32 v){ u8 i=11,neg=0; nb[11]=0; if(v<0){neg=1;v=-v;}

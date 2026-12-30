@@ -19,3 +19,5 @@ cp -r <repo>/6128/src <repo>/MSX2/src        # (or CPC6128/src)
 8. **Texts:** "Amstrad CPC", "CPC 6128 V0.1", `RUN"DISC`, COPY key -> MSX2, GRAPH key. Also in the title pictures.
 9. **Speed:** `sput()` costs about 4 ms for 12 x 16 pixels. Many moving things: sheets + `vcmd(..,V_SPR)`.
 10. A cartridge cannot save: say so in the menu when `ONROM` is 1.
+11. Give the disk version a real test with `msxweb.py`: save, `reset`, load, and the high scores.
+12. Example of a finished port: Stronkie Soft Dev Tycoon, folder `MSX2/src`.

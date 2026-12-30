@@ -3,7 +3,7 @@
 ;; Screen 5: 256 x 212, 16 colours. The game area is 240 x 200 in the middle: 40 x 25 cells of 6 x 8 pixels.
 ;; Video memory: page 0 = screen (lines 212-255: work space), page 1 = clean background, upper 64K = "banks" 4-7
 	.module crt0
-	.globl	_main
+	.globl	_main, _font8
 	.globl  l__INITIALIZER, s__INITIALIZER, s__INITIALIZED, s__DATA, l__DATA, l__INITIALIZED
 
 	.area	_HEADER (ABS)
@@ -62,9 +62,15 @@ go:	di
 	call	vreg
 	ld	de,#0x028F		; status register 2 is always selected outside the interrupt
 	call	vreg
+	call	gsinit			; the compiler fills static arrays inside functions here
 	ei
 	call	_main
 	jp	start
+	.area	_GSINIT
+gsinit:
+	.area	_GSFINAL
+	ret
+	.area	_CODE
 
 vreg:	ld	a,d			; d = value, e = register + &80 (interrupts off)
 	out	(0x99),a
@@ -194,7 +200,7 @@ keyscan:
 	ld	a,#15			; joystick port 1
 	out	(0xA0),a
 	in	a,(0xA2)
-	and	#0xAF
+	and	#0xBF			; pin 8 stays as it is: a change wakes up a mouse
 	or	#0x03
 	out	(0xA1),a
 	ld	a,#14
@@ -857,6 +863,124 @@ _putg::					; putg(col,row,glyph8): the 6 left bits of 8 lines, colours _ink / _
 	pop	ix
 	ret
 
+_ptxt::					; ptxt(col,row,text,n): n characters in one go, spaces after the end of the text
+	push	ix			; work space: &C200 4 colours, &C210 40 x 8 bytes
+	call	vwait
+	ld	a,(_ink)
+	and	#15
+	ld	c,a
+	rlca
+	rlca
+	rlca
+	rlca
+	ld	e,a
+	ld	a,(_paper)
+	and	#15
+	ld	b,a
+	rlca
+	rlca
+	rlca
+	rlca
+	ld	d,a
+	ld	hl,#0xC200
+	or	b
+	ld	(hl),a
+	inc	hl
+	ld	a,d
+	or	c
+	ld	(hl),a
+	inc	hl
+	ld	a,e
+	or	b
+	ld	(hl),a
+	inc	hl
+	ld	a,e
+	or	c
+	ld	(hl),a
+	ld	hl,#6
+	add	hl,sp
+	ld	e,(hl)
+	inc	hl
+	ld	d,(hl)
+	inc	hl
+	ld	b,(hl)
+	ex	de,hl
+	ld	de,#0xC210
+1$:	ld	a,(hl)
+	or	a
+	jr	z,2$
+	inc	hl
+	jr	3$
+2$:	ld	a,#32
+3$:	push	hl
+	push	bc
+	push	de
+	sub	#32
+	ld	l,a
+	ld	h,#0
+	add	hl,hl
+	add	hl,hl
+	add	hl,hl
+	ld	bc,#_font8
+	add	hl,bc
+	ex	de,hl
+	ld	bc,#40
+	.rept	8
+	ld	a,(de)
+	ld	(hl),a
+	inc	de
+	add	hl,bc
+	.endm
+	pop	de
+	pop	bc
+	pop	hl
+	inc	de
+	djnz	1$
+	ld	hl,#4
+	add	hl,sp
+	ld	e,(hl)
+	inc	hl
+	ld	d,(hl)
+	inc	hl
+	inc	hl
+	inc	hl
+	ld	a,(hl)
+	.db	0xDD,0x6F	; ld	ixl,a
+	call	chaddr
+	ld	de,#0xC210
+	.db	0xDD,0x26,8	; ld	ixh,8
+4$:	ld	c,#0
+	call	vwrite
+	push	hl
+	push	de
+	.db	0xDD,0x45	; ld	b,ixl
+	ld	h,#0xC2
+5$:	ld	a,(de)
+	inc	de
+	ld	c,a
+	.rept	3
+	xor	a
+	rl	c
+	rla
+	rl	c
+	rla
+	ld	l,a
+	ld	a,(hl)
+	out	(0x98),a
+	.endm
+	djnz	5$
+	pop	hl
+	ld	bc,#40
+	add	hl,bc
+	ex	de,hl
+	pop	hl
+	ld	bc,#128
+	add	hl,bc
+	.db	0xDD,0x25	; dec	ixh
+	jr	nz,4$
+	pop	ix
+	ret
+
 ;; ------------------------------------------------------------------
 ;; the extra 64K = upper half of the video memory, addresses &4000-&7FFF in bank 4-7 like on the CPC
 ;; ------------------------------------------------------------------
@@ -904,13 +1028,17 @@ _bankcopy::				; bankcopy(bank,src,dst,n): the one in &4000-&7FFF is in the bank
 	ld	a,b
 	or	c
 	ret	z
-1$:	in	a,(0x98)
-	ld	(de),a
-	inc	de
-	dec	bc
-	ld	a,b
-	or	c
-	jr	nz,1$
+	ex	de,hl
+	ld	d,b
+	ld	a,c
+	or	a
+	jr	z,1$
+	inc	d
+1$:	ld	b,c
+	ld	c,#0x98
+2$:	inir
+	dec	d
+	jr	nz,2$
 	ret
 5$:	ex	de,hl
 	call	bankhl
@@ -918,6 +1046,29 @@ _bankcopy::				; bankcopy(bank,src,dst,n): the one in &4000-&7FFF is in the bank
 	pop	bc
 	ex	de,hl
 	jp	vout
+_bankstrz::				; bankstrz(bank,src,dst): a text, up to and with the 0
+	call	vwait
+	ld	hl,#2
+	add	hl,sp
+	ld	a,(hl)
+	inc	hl
+	ld	e,(hl)
+	inc	hl
+	ld	d,(hl)
+	inc	hl
+	push	de
+	ld	e,(hl)
+	inc	hl
+	ld	d,(hl)
+	pop	hl
+	call	bankhl
+	call	vread
+1$:	in	a,(0x98)
+	ld	(de),a
+	inc	de
+	or	a
+	jr	nz,1$
+	ret
 _unzx0bank::				; unzx0bank(bank,src,dst)
 	call	vwait
 	ld	hl,#2

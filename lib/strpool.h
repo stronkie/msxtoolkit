@@ -13,7 +13,7 @@ static u8 tx_n; static char*tx(u16 i){ char*d=(char*)(0xB800+(u16)tx_n*168); if(
 #ifdef STR_PACK
  bankstr(i,d);
 #else
- bankcopy(str_b,str_a+str_o[i],d,168);
+ bankstrz(str_b,str_a+str_o[i],d);
 #endif
  return d; }
 #endif

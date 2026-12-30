@@ -6,7 +6,7 @@ Repo folder for a port: `MSX2/`.
 
 | # | Game | CPC source in | Trial | What is left | State |
 |---|---|---|---|---|---|
-| 1 | Stronkie Soft Dev Tycoon | Stronkie-Soft-Dev-Tycoon/6128 | runs, looks nearly right | sharpen the office pictures, test saving | - |
+| 1 | Stronkie Soft Dev Tycoon | Stronkie-Soft-Dev-Tycoon/6128 | - | - | **V0.1 (2026-12-30)**, in `MSX2/`; look at its make_data.py for new art from the Amiga pictures |
 | 2 | Stronkie's Darts | darts/6128 | runs, board right | score digits, wall pattern | - |
 | 3 | Stronkie's Superpipes | superpipes/6128 | runs, level right | menu cursor, 1 colour effect, speed check | - |
 | 4 | Stronkie's Tabletop Games | tabletop/CPC6128 | runs, menu + Four in a Row right | check the pieces of all 11 games | - |

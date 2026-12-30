@@ -36,6 +36,8 @@ void tile(u8 col,u8 row,const u8*t) A0;                /* col 0-39 row 0-24 */
 void tilemap8(const u8*map,const u8*tiles,u8 col,u8 row,u8 w,u8 h) A0;
 void putg(u8 col,u8 row,const u8*g) A0;                /* 8 bytes, the 6 left bits count */
 #define putg1 putg
+void ptxt(u8 col,u8 row,const char*s,u8 n) A0;         /* fast text, n = 1-40; txt() and txtw() use it */
+void bankstrz(u8 b,const void*src,void*dst) A0;         /* a text that ends with 0, from a bank */
 #define bbuf ((u8*)0xB800)               /* 2048 bytes, always free for you between two library calls */
 void bankcopy(u8 b,const void*src,void*dst,u16 n) A0;   /* bank 4-7, addresses 0x4000-0x7FFF = in the bank */
 void unzx0(const void*src,void*dst) A0; void unzx0bank(u8 b,const void*src,void*dst) A0;

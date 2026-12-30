@@ -4,8 +4,8 @@
 sbuf	equ #CC00
 mtr	equ #C3F0
 	org #C400
-	jp k_load		; hl=name de=address          -> a=1 good
-	jp k_save		; hl=name de=address bc=bytes -> a=1 good
+	jp g_load		; hl=name de=address          -> a=1 good
+	jp g_save		; hl=name de=address bc=bytes -> a=1 good
 	jp k_chain		; hl=name: load at &0100 and start
 	jp k_start		; loading picture, extra data, GAME.BIN
 	jp k_boot
@@ -603,6 +603,18 @@ dz_bk:	add a,a
 	jr dz_lp
 
 ; ---- files for the game
+g_load:	push ix			; the C program needs its ix (and iy) back, found or not
+	push iy
+	call k_load
+	pop iy
+	pop ix
+	ret
+g_save:	push ix
+	push iy
+	call k_save
+	pop iy
+	pop ix
+	ret
 k_load:	call find
 	ld a,0
 	ret c
@@ -697,13 +709,24 @@ l_save:	ld b,1
 	ld bc,508
 	call partbc
 	jp l_loop
-k_save:	call find
+k_save:	push bc			; find changes bc
+	call find
+	pop bc
 	jr c,s_no
 	ld a,(media)
 	or a
 	jr nz,s_no
 	bit 0,(ix+16)
 	jr z,s_no
+	ld l,(ix+14)		; room for it? (4 bytes are ours)
+	ld h,(ix+15)
+	dec hl
+	dec hl
+	dec hl
+	dec hl
+	or a
+	sbc hl,bc
+	jr c,s_no
 	push ix
 	push iy
 	call son

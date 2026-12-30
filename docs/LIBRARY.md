@@ -8,7 +8,7 @@ y 512-1023 = the extra 64K = "banks" 4-7. Put data in them with `Banks` in msxgf
 
 **Screen:** screen 5, 16 of 512 colours everywhere. The game area is 240 x 200 in the middle: **40 x 25 cells of 6 x 8 pixels**.
 `blit()` and friends count x in units of 3 pixels (0-79), 2 units = 1 cell. A picture takes `SZ(w,h)` bytes. Even x and w are the fastest.
-`mode()` clears the screen. Text has 5 x 7 letters, capitals and small, in any colour (`ink`, `paper`).
+`mode()` clears the screen. Text has 5 x 7 letters, capitals and small, in any colour (`ink`, `paper`). `txt()` and `txtw()` draw a whole text in one go: write a changing line once with `txtw()` (it fills up with spaces) instead of clearing it first, that flickers.
 
 **Colours:** `setpal()` takes CPC ink numbers 0-26, `setpaln()` real MSX colours (`msxgfx.pal()`), `split(..)` + a band number = other colours per band
 (lines 0-33, 34-85, 86-137, 138-189, 190-199). The border has colour 0: keep colour 0 the same in all bands. Keep text row 17 empty at a band change.
@@ -25,7 +25,7 @@ A full picture: `strips(i)` in a bank and `picat(bank,address,0)`.
 
 **Sound:** `mus_play(song)`, `sfx(S_ding)`; own effects with `SEG(...)`. Music text and effects are the same as in the CPC toolkit, the pitch is corrected here.
 
-**Files:** `load()` / `save()` with names like GAME.SAV. `mkgame.py` finds the names in the program and keeps 2044 bytes for each on the disk. `load()` = 0: never saved.
+**Files:** (names built in the program, like DEVSAVE1-3.SAV, or with a short ending: give `--save NAME:2044` to mkgame.py) `load()` / `save()` with names like GAME.SAV. `mkgame.py` finds the names in the program and keeps 2044 bytes for each on the disk. `load()` = 0: never saved.
 A program bigger than 46K: `chain("GAME2.BIN")`, or overlays (`lib/overlay.h`, `tools/ovl.py`: main program up to &97FF, parts of 8K at &9800).
 
 **SDCC 4.2 traps:** `if((x+=4)>=50)` does not store x when it is false: write `x+=4; if(x>=50)`; no chained array assignment (`a[i]=b[i]=1`), write two;

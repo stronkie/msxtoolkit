@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """msxweb.py game.dsk|game.rom script.txt [--machine MSX2E] - second test, in WebMSX 6 (headless Chrome): it has a real MSX disk system, so this tests
-the start from disk, save and load. Script lines: wait N (1/50 s) | tap key [frames] | down / up key | shot file.png | peek addr n | pc | reset (the disk stays in) | echo text"""
+the start from disk, save and load. Script lines: wait N (1/50 s) | tap key [frames] | down / up key | shot file.png | peek addr n | pc | reset (the disk stays in) | watch seconds addr:n .. (prints changes) | echo text"""
 import sys,os,subprocess,functools,threading,http.server,shutil,tempfile,json
 EXT=os.environ.get('EXT','/home/claude/ext'); W=EXT+'/webmsx/release/stable/6.0/embedded'
 CODE={**{chr(97+i):'Key'+chr(65+i) for i in range(26)},**{str(i):'Digit'+str(i) for i in range(10)},'space':'Space','return':'Enter','esc':'Escape','up':'ArrowUp','down':'ArrowDown','left':'ArrowLeft','right':'ArrowRight','ctrl':'ControlLeft','shift':'ShiftLeft','graph':'AltLeft','f1':'F1','f2':'F2','f3':'F3','f4':'F4','f5':'F5'}
@@ -26,6 +26,8 @@ def run(game,script,machine='MSX2E'):
             elif c in('down','up'): (pg.keyboard.down if c=='down' else pg.keyboard.up)(CODE[a[0]])
             elif c=='shot': pg.screenshot(path=a[0])
             elif c=='peek': out.append(f'{a[0]}: '+pg.evaluate('([a,n])=>{const r=[];for(let i=0;i<n;i++)r.push(WMSX.room.machine.bus.read(a+i).toString(16).padStart(2,"0"));return r.join(" ")}',[int(a[0],16),int(a[1])]))
+            elif c=='watch':          # watch seconds addr:n ... : prints every change, looked at 200 times a second
+                r=pg.evaluate('''([sec,w])=>new Promise(ok=>{const b=WMSX.room.machine.bus,o=[],t0=Date.now();let l='';const h=setInterval(()=>{const s=w.map(([a,n])=>{let r='';for(let i=0;i<n;i++)r+=b.read(a+i).toString(16).padStart(2,'0');return r}).join(' ');if(s!=l){o.push(((Date.now()-t0)/20|0)+': '+s);l=s}if(Date.now()-t0>sec*1000){clearInterval(h);ok(o)}},5)})''',[int(a[0]),[[int(x.split(':')[0],16),int(x.split(':')[1])] for x in a[1:]]]); out+=r[:400]
             elif c=='pc': out.append(pg.evaluate('()=>{const s=WMSX.room.machine.cpu.saveState();return `pc ${s.PC.toString(16)} sp ${s.SP.toString(16)} hl ${s.HL.toString(16)} iff ${s.IFF1}`}'))
             elif c=='reset': pg.evaluate('()=>WMSX.room.machine.reset()')
             elif c=='echo': out.append(' '.join(a))
