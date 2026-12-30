@@ -10,3 +10,5 @@ msxrun also `keys a b c`, `peek @name n`, `poke @name xx`, `waitmem @name xx tim
 Times: with msxrun the intro starts at 320, the title is there at about 1100. With msxweb the intro starts at about 530, the title is there at about 1500.
 WebMSX is only used to test (it is cloned from its own GitHub page when needed); nothing of it is in this toolkit or in a game.
 Not tested here: a real MSX2. Ask a tester with a real machine before a game is sold.
+
+**Save tests:** make sure the thing you compare is different every time (a random draw from a fixed start is always the same) and that the game has really written it (drive light) before the `reset`.

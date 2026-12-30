@@ -18,6 +18,17 @@ y 512-1023 = the extra 64K = "banks" 4-7. Put data in them with `Banks` in msxgf
 2. Fast: a sheet in the video memory. `Banks.sheet('SPR',pixels 256 wide)`, then `vcmd(sx,SPR_Y+sy,x+8,y+6,w,h,0,V_SPR)`: the video chip draws while the program goes on.
    Put the background back with `vcmd(x+8,y+6+256,x+8,y+6,w,h,0,V_COPY)` (x and w even). Use this for games with many moving things.
 
+3. Things that pass over each other: `-DLAYERS=12`, then `vlput(layer,x,y,w,h,sx,sy)` / `vloff(layer)` (x in pixels 0-239, layer 0 at the back). Every thing stays whole and
+   an unchanged thing costs nothing. Clear `vl[i].on` after a new background. At most 44 lines high, or `-DVWORK=896 -DVWORKH=80` with the last 16K free. More than 4 moving
+   things: draw half of them each frame (Ghost Zappers).
+4. Hardware sprites: `-DHSPRITES`, `hs_on()`, `hs_pat(n,sprite16(..))`, `hs_col(sprite,16 pens)`, `hs_put()`, `hs_hide()`, then `hs_show(n)`; `hs_off()` before another page. 32 of 16 x 16,
+   at most 8 on a line, one colour per line. Good for beams, shots and small people. They live in hidden lines 488-511 of the background page.
+
+**Pieces:** `Pieces(B)` in msxgfx.py puts many small pictures in one sheet; show one with `SHOW(xb,y,NAME,k)`. `vblit()` is the same with your own position.
+**One colour:** `setpen(band,pen,cpc ink)`, band 255 = everywhere. `vreg(7,pen)` = border colour.
+**No room in the extra 64K:** pack a sheet with `strips()` and unpack it into the last 16K when it is needed (`slot()` in Ghost Zappers: Tycoon, `ovl.py --keep7`),
+or give it as a file (`mkgame.py --file build/X.BIN:X.BIN`) and `load("X.BIN",buffer)`.
+
 `vcmd()` works in real screen pixels: the game area starts at 8,6. `vdone()` waits for the last command; every library function does that itself.
 
 **Title:** `titlepic()` in make_data.py, then `picbank=TITLE_Z_B; pic(TITLE_Z_A,title_ink,inks5);`: picture on rows 0-16, text on rows 18-24.
