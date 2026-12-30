@@ -63,4 +63,6 @@ if __name__=='__main__':
     bk=many('--bank'); fl=[(p.split(':')[1],open(p.split(':')[0],'rb').read()) for p in many('--file')]; sv=[(p.split(':')[0],int(p.split(':')[1])) for p in many('--save')]
     dt=many('--dither'); pv=many('--prev'); nr='--norom' in a
     if nr: a.remove('--norom')
+    if len(a)>3: del a[1]                 # CPC build.sh: out NAME game loading
+    if dt: dt=[min(14,int(dt[0]))]
     build(a[0],a[1],a[2],bk,fl,sv,int(dt[0]) if dt else 14,pv[0] if pv else None,nr)

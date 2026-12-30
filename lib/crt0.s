@@ -212,6 +212,18 @@ store:	ld	(hl),a
 	inc	hl
 	ret
 
+_vdpreg::				; vdpreg(register, value) A0
+	ld	hl,#3
+	add	hl,sp
+	ld	d,(hl)
+	dec	hl
+	ld	a,(hl)
+	or	#0x80
+	ld	e,a
+	di
+	call	vreg
+	ei
+	ret
 _vsync::				; wait for the next frame
 	ld	hl,(_frame)
 1$:	halt

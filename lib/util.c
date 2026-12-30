@@ -2,6 +2,8 @@
 u8 joy,hit,key,dev,tmode=1;
 static u8 rep,lastj,old[11];
 extern volatile u8 keyacc[12];
+u8 bmode[5],bpens;                    /* only for CPC programs */
+void setcrtc_r7(u8 r){ vdpreg(18,(u8)((u8)(r-30)<<6)); }
 const u8 pen0tab[16]={0,0x11,0x22,0x33,0x44,0x55,0x66,0x77,0x88,0x99,0xAA,0xBB,0xCC,0xDD,0xEE,0xFF};
 static const u8 kt[88]={'0','1','2','3','4','5','6','7', '8','9','-','^','\\','@','[',';', ':',']',',','.','/',0,'A','B', 'C','D','E','F','G','H','I','J',
  'K','L','M','N','O','P','Q','R', 'S','T','U','V','W','X','Y','Z', 0,0,0,0,0,K_F(1),K_F(2),K_F(3), K_F(4),K_F(5),27,9,0,8,0,13,

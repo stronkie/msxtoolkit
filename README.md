@@ -23,6 +23,6 @@ with the Stronkie Soft intro and a loading picture in front.
 | `sys/` | the loader that stays in memory (`ssys.asm`), the boot sector and the cartridge start |
 | `tools/` | `cc.sh` compile, `mkgame.py` disk + cartridge, `msxgfx.py` pictures, `msxmusic.py` music, `msxrun.py` / `msxweb.py` test in two emulators |
 | `templates/game/` | a small complete game to start from (title, menu, tiles, 2 kinds of sprites, music, save, demo) |
-| `docs/` | `CONVENTIONS.md`, `LIBRARY.md`, `PORTING.md` (CPC game -> MSX2), `BUILD.md`, `TESTING.md`, `PORT_LIST.md` |
+| `docs/` | `CONVENTIONS.md`, `LIBRARY.md`, `PORTING.md` (CPC game -> MSX2), `BUILD.md`, `TESTING.md`, `PORT_LIST.md` (17 games) |
 
 Created By Mark Stronks, Stronkie Soft

@@ -10,6 +10,7 @@ extern volatile u16 frame; extern volatile u8 keymap[12];   /* rows 0-10 of the 
 extern u8 bpal[160], bsplit, kbd_on, mus_on, music_vol, ink, paper, font8[768], bgbank, sprm;
 extern const u8 pen0tab[16];
 extern u16 seed;
+void vdpreg(u8 r,u8 v) A0;                               /* write a video chip register */
 void vsync(void); void wait300(void);
 /* x, w in units of 3 pixels (0-79 = 240 pixels), y, h in lines (0-199). A picture has w * 3 / 2 bytes per line: SZ(w,h) bytes */
 #define SZ(w,h) (((w)*3+1)/2*(h))
