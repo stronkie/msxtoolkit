@@ -79,13 +79,13 @@ void sput(struct sp*s,u8 x,u8 y,const void*p){ u8 ox=s->x,oy=s->y,w=s->w,h=s->h,
 static void vbox(u8 x0,u8 y0,u8 w,u8 h,u8 up){ u16 x=x0+8; if(up) vcmd(x,212,x,y0+6,w,h,0,V_COPY); else vcmd(x,262+y0,x,212,w,h,0,V_COPY); }
 #ifdef HSPRITES
 static u8 sat[132];
-void hs_on(void){ u8 i; for(i=0;i!=33;i++) sat[i<<2]=216; vpoke(0x7600,sat,132); vreg(5,0xEF); vreg(11,0); vreg(6,0x0F); vreg(8,0x28); }
+void hs_on(void){ u8 i; for(i=0;i!=33;i++) sat[i<<2]=216; vpoke(0xF600,sat,132); vreg(5,0xEF); vreg(11,1); vreg(6,0x1F); vreg(8,0x28); }
 void hs_off(void){ vreg(8,0x2A); }
-void hs_pat(u8 n,const void*p){ vpoke(0x7800+((u16)n<<5),p,32); }
-void hs_col(u8 s,const u8*c){ vpoke(0x7400+((u16)s<<4),c,16); }
+void hs_pat(u8 n,const void*p){ vpoke(0xF800+((u16)n<<5),p,32); }
+void hs_col(u8 s,const u8*c){ vpoke(0xF400+((u16)s<<4),c,16); }
 void hs_put(u8 s,u8 x,u8 y,u8 p){ u8*q=sat+(s<<2); q[0]=y+5; q[1]=x+8; q[2]=p<<2; }
 void hs_hide(u8 s){ sat[s<<2]=217; }
-void hs_show(u8 n){ sat[n<<2]=216; vpoke(0x7600,sat,((u16)n<<2)+4); }
+void hs_show(u8 n){ sat[n<<2]=216; vpoke(0xF600,sat,((u16)n<<2)+4); }
 #endif
 void vblit(u8 x,u8 y,u8 w,u8 h,u8 sx,u16 sy){ vcmd(sx,sy,8+x*3,6+y,w*3,h,0,((x|w|sx)&1)?V_COPYP:V_COPY); }
 void voff(struct sp*s){ u8 x0=s->x&254; if(s->on){ s->on=0; vcmd(x0+8,262+s->y,x0+8,s->y+6,((s->x+s->w+1)&254)-x0,s->h,0,V_COPY); } }
@@ -94,6 +94,23 @@ void vput(struct sp*s,u8 x,u8 y,u16 sx,u16 sy){
  if(s->on){ u8 dx=ox>x?ox-x:x-ox,dy=oy>y?oy-y:y-oy;
   if(dx<13&&dy<13&&(u8)(s->h+dy)<45){ if(ox<x0) x0=ox; if((u8)(ox+s->w)>x1) x1=ox+s->w; if(oy<y0) y0=oy; if((u8)(oy+s->h)>y1) y1=oy+s->h; } else voff(s); }
  x0&=254; x1=(x1+1)&254; x1-=x0; y1-=y0; vbox(x0,y0,x1,y1,0); vcmd(sx,sy,(u16)x+8,212+(y-y0),s->w,s->h,0,V_SPR); vbox(x0,y0,x1,y1,1); s->x=x; s->y=y; s->on=1; }
+/* layers: many moving things that pass over each other */
+#ifdef LAYERS
+#ifndef VWORK
+#define VWORK 212
+#define VWORKH 44
+#endif
+struct vl vl[LAYERS];
+static void vcomp(u8 x0,u8 y0,u8 x1,u8 y1){ struct vl*s=vl; u8 i,a,b; x0&=254; x1=(x1+1)&254; vcmd(x0+8,262+y0,x0+8,VWORK,x1-x0,y1-y0,0,V_COPY);
+ for(i=LAYERS;i;i--,s++){ if(!s->on) continue; a=s->y; if(a>=y1) continue; b=a+s->h; if(b<=y0||s->x>=x1||(u8)(s->x+s->w)<=x0) continue; { u16 sy=s->sy; if(a<y0){ sy+=(u8)(y0-a); a=y0; } if(b>y1) b=y1; vcmd(s->sx,sy,(u16)s->x+8,VWORK+(u8)(a-y0),s->w,b-a,0,V_SPR); } }
+ vcmd(x0+8,VWORK,x0+8,y0+6,x1-x0,y1-y0,0,V_COPY); }
+void vloff(u8 i){ struct vl*s=vl+i; if(s->on){ s->on=0; vcomp(s->x,s->y,s->x+s->w,s->y+s->h); } }
+void vlput(u8 i,u8 x,u8 y,u8 w,u8 h,u16 sx,u16 sy){ struct vl*s=vl+i; u8 x0=x,x1=x+w,y0=y,y1=y+h,t;
+ if(s->on){ if(s->x==x&&s->y==y&&s->sx==sx&&s->sy==sy&&s->w==w&&s->h==h) return;
+  if(s->x<x0) x0=s->x; t=s->x+s->w; if(t>x1) x1=t; if(s->y<y0) y0=s->y; t=s->y+s->h; if(t>y1) y1=t;
+  if((u8)(y1-y0)>VWORKH||(u8)(x1-x0)>w+16){ vloff(i); x0=x; x1=x+w; y0=y; y1=y+h; } }
+ s->x=x; s->y=y; s->w=w; s->h=h; s->sx=sx; s->sy=sy; s->on=1; vcomp(x0,y0,x1,y1); }
+#endif
 void setpen(u8 band,u8 pen,u8 k){ u8 b; conv(&k,1); for(b=0;b!=5;b++) if(band==255||b==band){ bpal[((u16)b<<5)+(pen<<1)]=tn[0]; bpal[((u16)b<<5)+(pen<<1)+1]=tn[1]; } }
 
 u8 typing,picbank;
@@ -121,9 +138,9 @@ u8 menu(u8 x,u8 y,const void*items,u8 n,u8 s){
 #endif
 #ifndef NO_ASK
 u8 ask(const char*q){                 /* the picture under the box waits in the hidden lines of the background page */
- u8 r,oi=ink,op=paper; vcmd(68,86,0,468,120,24,0,V_COPY); vcmd(68,110,120,468,120,24,0,V_COPY); frm(10,10,20,6,1,0); ink=1; paper=0; ctr(12,q); ctr(14,"Y = YES   N = NO"); nokeys();
+ u8 r,oi=ink,op=paper; vcmd(68,86,0,462,120,24,0,V_COPY); vcmd(68,110,120,462,120,24,0,V_COPY); frm(10,10,20,6,1,0); ink=1; paper=0; ctr(12,q); ctr(14,"Y = YES   N = NO"); nokeys();
  for(;;){ in(); if(key=='Y'||(hit&J_FIRE)){r=1;break;} if(key=='N'||key==27||(hit&J_FIRE2)){r=0;break;} }
- vcmd(0,468,68,86,120,24,0,V_COPY); vcmd(120,468,68,110,120,24,0,V_COPY); ink=oi; paper=op; nokeys(); return r; }
+ vcmd(0,462,68,86,120,24,0,V_COPY); vcmd(120,462,68,110,120,24,0,V_COPY); ink=oi; paper=op; nokeys(); return r; }
 #endif
 #ifndef NO_INITIALS
 void initials(u8 x,u8 y,char*s,u8 n){

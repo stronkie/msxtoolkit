@@ -52,7 +52,7 @@ def build(out,game,png,banks=(),files=(),saves=(),dither=14,prev=None,norom=Fals
     for i,b in enumerate(banks): d=open(b,'rb').read(); assert len(d)<=16384,'bank too big'; f.append((f'GAME.B{4+i}',d,0))
     f+=[(n,d,0) for n,d in files]; have={x[0] for x in f}; sv=dict(saves)
     for d in [g]+[d for _,d in files]:
-        for m in re.findall(rb'(?<![A-Z0-9_])([A-Z][A-Z0-9_]{0,7}\.[A-Z][A-Z0-9]{2})\0',d):
+        for m in re.findall(rb'(?<![A-Z0-9_])([A-Z][A-Z0-9_]{0,7}\.(?:[A-Z][A-Z0-9]{2}|HI))\0',d):
             n=m.decode()
             if n not in have and not n.endswith('.BIN') and not n.replace('.','').isdigit(): sv.setdefault(n,2044)
     f+=[(n,bytes(s+4),1) for n,s in sv.items()]

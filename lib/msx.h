@@ -24,12 +24,15 @@ void sprbg(u8 xb,u8 y,u8 wb,u8 h,const void*p) A0; void clean(u8 xb,u8 y,u8 wb,u
 void tobg(u8 xb,u8 y,u8 wb,u8 h) A0; void blitbg(u8 xb,u8 y,u8 wb,u8 h,const void*p) A0;
 struct sp{ u8 x,y,w,h,on; }; void sput(struct sp*s,u8 xb,u8 y,const void*p); void soff(struct sp*s);  /* set w,h first; on = 0 */
 /* the same with a picture from a sheet in the video memory, drawn by the video chip: fast. x (0-239) and s->w in pixels */
+/* with -DLAYERS=12 (number of things): things that pass over each other stay whole. Layer 0 is at the back. Nothing happens when a thing did not change.
+   Highest thing: 44 lines; with room in the extra video memory more: -DVWORK=896 -DVWORKH=80 (the first line and the height of the work space) */
+struct vl{ u8 x,y,w,h,on; u16 sx,sy; }; extern struct vl vl[]; void vlput(u8 layer,u8 x,u8 y,u8 w,u8 h,u16 sx,u16 sy); void vloff(u8 layer);
 void vput(struct sp*s,u8 x,u8 y,u16 sx,u16 sy); void voff(struct sp*s);
 /* blit() with a picture from a sheet in the video memory: x and w in units of 3 pixels like blit(), sx in pixels, sy = line 512-1023 */
 void vblit(u8 xb,u8 y,u8 wb,u8 h,u8 sx,u16 sy);
 #define SHOW(x,y,N,k) vblit(x,y,N##_W/3,N##_H,N##_X+(k)*N##_W,N##_S)   /* piece k of family N, see msxgfx Pieces */
 /* 32 hardware sprites of 16 x 16, no flicker, no background to restore, at most 8 on one line; each line of a sprite has its own colour.
-   They live in lines 232-255 of the work space: do not use sput() / vput() while they are on. x = 0-239 (left edge -8..), y = 0-199, in pixels */
+   They live in the hidden lines 488-511 of the background page. x = 0-239 (left edge -8..), y = 0-199, in pixels */
 void hs_on(void); void hs_off(void);
 void hs_pat(u8 n,const void*bits32);                   /* picture n = 0-63: msxgfx.sprite16() */
 void hs_col(u8 spr,const u8*pens16);                   /* 16 pens for the 16 lines of sprite spr */
