@@ -24,7 +24,12 @@ def best(px,n,fixed=()):
     for _ in range(3):
         for i in range(len(fixed),n): rest=idx[:i]+idx[i+1:]; c=np.minimum(D[:,rest].min(1)[:,None],D).sum(0); c[rest]=1e18; idx[i]=int(c.argmin())
     return [tuple(int(v) for v in ALL[k]) for k in idx]
-def fit(img,w=256,h=212,n=16,pal=None,dither=14,fixed=()):
+def fit(img,w=256,h=212,n=16,pal=None,dither=14,fixed=(),pins=None):
+    """pins={pen:(r,g,b)}: these pens get these colours (texts on the picture)"""
+    if pins:
+        k=sorted(pins); i,p=fit(img,w,h,n,None,dither,[pins[q] for q in k]); rest=[q for q in range(n) if q not in pins]; m=k+rest; o=[None]*n
+        for a,q in enumerate(m): o[q]=p[a]
+        return np.array(m)[i],o
     im=np.asarray(img.convert('RGB').resize((w,h),Image.LANCZOS),float); p=list(pal) if pal else best(im,n,fixed)
     t=np.tile(B4,(h//4+1,w//4+1))[:h,:w,None]; return near(np.clip(im+t*dither,0,255),p),p
 def pack(a):
@@ -74,6 +79,39 @@ class Banks:
             if any(s.b[i:]): open(f,'wb').write(s.b[i] or b'\0')
             elif os.path.exists(f): os.remove(f)
         print('banks:',[len(x) for x in s.b if x])
+class Pieces:
+    """many small pictures in one sheet: P=Pieces(B); P.add('G_DIE',[a,b,..]) (all the same size, width a multiple of 6 is fastest); P.done()
+    -> G_DIE_X / _S (line) / _W / _H in banks.h; in C: SHOW(xb,y,G_DIE,k)"""
+    def __init__(s,b): s.b=b; s.p=[]
+    def add(s,n,arrs):
+        arrs=[np.asarray(a).astype(int) for a in arrs]; h,w=arrs[0].shape; assert w%2==0 and all(a.shape==(h,w) for a in arrs) and w*len(arrs)<=256,(n,w,h,len(arrs)); s.p.append((n,np.hstack(arrs),w,h))
+    def done(s):
+        s.p.sort(key=lambda t:(-t[3],-t[1].shape[1])); sh=[]           # shelves in sheets of 128 lines
+        for n,a,w,h in s.p:
+            for q in sh:
+                f=next((r for r in q if r[2]>=h and r[1]+a.shape[1]<=256),None)
+                if f is None and sum(r[2] for r in q)+h<=128: f=[sum(r[2] for r in q),0,h,[]]; q.append(f)
+                if f: break
+            else: f=[0,0,h,[]]; sh.append([f])
+            f[3].append((n,a,w,h,f[1])); f[1]+=a.shape[1]
+        for q in sh:
+            z=np.zeros((sum(r[2] for r in q),256),int)
+            for y,_,_,l in q:
+                for n,a,w,h,x in l: z[y:y+h,x:x+a.shape[1]]=a
+            o=s.b.add('SHEET',pack(z).tobytes(),128); s.b.h.pop(); L=512+o//128
+            for y,_,_,l in q:
+                for n,a,w,h,x in l: s.b.h.append(f'#define {n}_X {x}\n#define {n}_S {L+y}\n#define {n}_W {w}\n#define {n}_H {h}')
+def wide(a): """a 160-mode picture (2:1 pixels) -> 3/2 as wide"""; a=np.asarray(a); q=[]; [q.extend([a[:,i],np.where(a[:,i+1]==0,a[:,i],np.where(a[:,i]==0,a[:,i+1],a[:,i])),a[:,i+1]]) for i in range(0,a.shape[1],2)]; return np.stack(q,1)
+F35=dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 !-'.",'25755 65656 34443 65556 74647 74644 34553 55755 72227 11152 55655 44447 57755 67555 25552 65644 25563 65655 34216 72222 55557 55552 55775 55255 55222 71247 75557 26227 71747 71717 55711 74717 74757 71122 75757 75717 00000 22202 00700 22000 00002'.split()))
+def tiny(a,text,x,y,pen):
+    """very small letters, 4 pixels wide, 5 high; x=None: centred"""
+    if x is None: x=(a.shape[1]-len(text)*4+1)//2
+    for c in text:
+        for r,v in enumerate(F35[c]):
+            for k in range(3):
+                if int(v)>>(2-k)&1: a[y+r,x+k]=pen
+        x+=4
+    return a
 def titlepic(im,bank=None,dither=14,prev=None,name='title',post=None,h=136,**k):
     """picture for pic(): 256 x 142, rows 0-16 -> C arrays name_ink (colours) and name_z, or NAME_Z in the bank.
     post(pixels, colours) -> pixels: draw on the finished picture"""

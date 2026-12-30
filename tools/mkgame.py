@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""mkgame.py out.dsk game.bin loading.png [--bank build/game.b4 ...] [--file x:NAME.EXT ...] [--save NAME.EXT:2000] [--dither 14] [--prev shot.png] [--norom]
+"""mkgame.py out.dsk game.bin loading.png [--banks build/game (= game.b4-.b7, all that exist) | --bank build/game.b4 ...] [--file x:NAME.EXT ...] [--save NAME.EXT:2000] [--dither 14] [--prev shot.png] [--norom]
 Finished game: out.dsk (720K disk that starts by itself) and out.rom (cartridge, ASCII8 mapper), both with the Stronkie Soft intro and the loading picture.
 Every name like GAME.SAV in the program that is not a file gets room for 2044 bytes on the disk."""
 import sys,os,re,subprocess,tempfile
@@ -48,7 +48,7 @@ def build(out,game,png,banks=(),files=(),saves=(),dither=14,prev=None,norom=Fals
     for d in [g]+[d for _,d in files]:
         for m in re.findall(rb'(?<![A-Z0-9_])([A-Z][A-Z0-9_]{0,7}\.[A-Z][A-Z0-9]{2})\0',d):
             n=m.decode()
-            if n not in have and not n.replace('.','').isdigit(): sv.setdefault(n,2044)
+            if n not in have and not n.endswith('.BIN') and not n.replace('.','').isdigit(): sv.setdefault(n,2044)
     f+=[(n,bytes(s+4),1) for n,s in sv.items()]
     if sv: print('save files:',sv)
     if not out.endswith('.dsk'): out+='.dsk'
@@ -60,7 +60,7 @@ if __name__=='__main__':
         r=[]
         while o in a: i=a.index(o); r.append(a[i+1]); del a[i:i+2]
         return r
-    bk=many('--bank'); fl=[(p.split(':')[1],open(p.split(':')[0],'rb').read()) for p in many('--file')]; sv=[(p.split(':')[0],int(p.split(':')[1])) for p in many('--save')]
+    bk=many('--bank')+[f'{b}.b{i}' for b in many('--banks') for i in range(4,8) if os.path.exists(f'{b}.b{i}')]; fl=[(p.split(':')[1],open(p.split(':')[0],'rb').read()) for p in many('--file')]; sv=[(p.split(':')[0],int(p.split(':')[1])) for p in many('--save')]
     dt=many('--dither'); pv=many('--prev'); nr='--norom' in a
     if nr: a.remove('--norom')
     if len(a)>3: del a[1]                 # CPC build.sh: out NAME game loading

@@ -23,6 +23,11 @@ void pfill(u8 px,u8 y,u8 w,u8 h,u8 pen) A0;            /* the same in pixels, px
 void sprbg(u8 xb,u8 y,u8 wb,u8 h,const void*p) A0; void clean(u8 xb,u8 y,u8 wb,u8 h) A0;
 void tobg(u8 xb,u8 y,u8 wb,u8 h) A0; void blitbg(u8 xb,u8 y,u8 wb,u8 h,const void*p) A0;
 struct sp{ u8 x,y,w,h,on; }; void sput(struct sp*s,u8 xb,u8 y,const void*p); void soff(struct sp*s);  /* set w,h first; on = 0 */
+/* the same with a picture from a sheet in the video memory, drawn by the video chip: fast. x (0-239) and s->w in pixels */
+void vput(struct sp*s,u8 x,u8 y,u16 sx,u16 sy); void voff(struct sp*s);
+/* blit() with a picture from a sheet in the video memory: x and w in units of 3 pixels like blit(), sx in pixels, sy = line 512-1023 */
+void vblit(u8 xb,u8 y,u8 wb,u8 h,u8 sx,u16 sy);
+#define SHOW(x,y,N,k) vblit(x,y,N##_W/3,N##_H,N##_X+(k)*N##_W,N##_S)   /* piece k of family N, see msxgfx Pieces */
 /* the video chip does the work, in pixels. y 0-211 screen (game area starts at 8,6), 256-467 background, 512-1023 banks (Banks.sheet) */
 void vcmd(u16 sx,u16 sy,u16 dx,u16 dy,u16 w,u16 h,u8 col,u8 cmd) A0; void vdone(void);
 #define V_COPY 0xD0                      /* fast copy: x and w even */
@@ -74,6 +79,7 @@ void frm(u8 x,u8 y,u8 w,u8 h,u8 pen,u8 back);           /* framed box, cells */
 void setpal(u8 band,const u8*inks);                     /* 16 colours (+ 1, not used) as CPC ink numbers 0-26; band 0-4, 255 = all */
 void setpaln(u8 band,const u8*pal);                     /* 16 MSX colours of 2 bytes: R * 16 + B, G (0-7): msxgfx.pal() */
 void fadeinn(const u8*pal);
+void setpen(u8 band,u8 pen,u8 ink);                     /* one colour (CPC ink number), band 255 = all */
 void mode(u8 m);                                        /* clears the screen, black, no bands. m only remembered in tmode */
 void black(void); void fadein(const u8*inks); void fadeout(void);
 u8 rn(u8 n);                                            /* 0..n-1 */

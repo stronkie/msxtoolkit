@@ -75,6 +75,17 @@ void sput(struct sp*s,u8 x,u8 y,const void*p){ u8 ox=s->x,oy=s->y,w=s->w,h=s->h,
   if(oy<y){ d=y-oy; clean(ox,oy,w,d<h?d:h); } else if(oy>y){ d=oy-y; if(d<h) clean(ox,y+h,w,d); else clean(ox,oy,w,h); } }
  s->x=x; s->y=y; s->on=1; }
 
+/* sprites drawn by the video chip: x, w in pixels (0-239), picture at sx,sy in video memory (Banks.sheet) */
+static void vbox(u8 x0,u8 y0,u8 w,u8 h,u8 up){ u16 x=x0+8; if(up) vcmd(x,212,x,y0+6,w,h,0,V_COPY); else vcmd(x,262+y0,x,212,w,h,0,V_COPY); }
+void vblit(u8 x,u8 y,u8 w,u8 h,u8 sx,u16 sy){ vcmd(sx,sy,8+x*3,6+y,w*3,h,0,((x|w|sx)&1)?V_COPYP:V_COPY); }
+void voff(struct sp*s){ u8 x0=s->x&254; if(s->on){ s->on=0; vcmd(x0+8,262+s->y,x0+8,s->y+6,((s->x+s->w+1)&254)-x0,s->h,0,V_COPY); } }
+void vput(struct sp*s,u8 x,u8 y,u16 sx,u16 sy){
+ u8 x0=x,x1=x+s->w,y0=y,y1=y+s->h,ox=s->x,oy=s->y;
+ if(s->on){ u8 dx=ox>x?ox-x:x-ox,dy=oy>y?oy-y:y-oy;
+  if(dx<13&&dy<13&&(u8)(s->h+dy)<45){ if(ox<x0) x0=ox; if((u8)(ox+s->w)>x1) x1=ox+s->w; if(oy<y0) y0=oy; if((u8)(oy+s->h)>y1) y1=oy+s->h; } else voff(s); }
+ x0&=254; x1=(x1+1)&254; x1-=x0; y1-=y0; vbox(x0,y0,x1,y1,0); vcmd(sx,sy,(u16)x+8,212+(y-y0),s->w,s->h,0,V_SPR); vbox(x0,y0,x1,y1,1); s->x=x; s->y=y; s->on=1; }
+void setpen(u8 band,u8 pen,u8 k){ u8 b; conv(&k,1); for(b=0;b!=5;b++) if(band==255||b==band){ bpal[((u16)b<<5)+(pen<<1)]=tn[0]; bpal[((u16)b<<5)+(pen<<1)+1]=tn[1]; } }
+
 u8 typing,picbank;
 void music_key(void){ mus_on^=1; }
 void devkey(void){ dev^=1; { u8 i=ink,p=paper; ink=1; paper=0; txt(37,0,dev?"DEV":"   "); ink=i; paper=p; } }
