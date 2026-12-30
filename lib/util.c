@@ -77,6 +77,16 @@ void sput(struct sp*s,u8 x,u8 y,const void*p){ u8 ox=s->x,oy=s->y,w=s->w,h=s->h,
 
 /* sprites drawn by the video chip: x, w in pixels (0-239), picture at sx,sy in video memory (Banks.sheet) */
 static void vbox(u8 x0,u8 y0,u8 w,u8 h,u8 up){ u16 x=x0+8; if(up) vcmd(x,212,x,y0+6,w,h,0,V_COPY); else vcmd(x,262+y0,x,212,w,h,0,V_COPY); }
+#ifdef HSPRITES
+static u8 sat[132];
+void hs_on(void){ u8 i; for(i=0;i!=33;i++) sat[i<<2]=216; vpoke(0x7600,sat,132); vreg(5,0xEF); vreg(11,0); vreg(6,0x0F); vreg(8,0x28); }
+void hs_off(void){ vreg(8,0x2A); }
+void hs_pat(u8 n,const void*p){ vpoke(0x7800+((u16)n<<5),p,32); }
+void hs_col(u8 s,const u8*c){ vpoke(0x7400+((u16)s<<4),c,16); }
+void hs_put(u8 s,u8 x,u8 y,u8 p){ u8*q=sat+(s<<2); q[0]=y+5; q[1]=x+8; q[2]=p<<2; }
+void hs_hide(u8 s){ sat[s<<2]=217; }
+void hs_show(u8 n){ sat[n<<2]=216; vpoke(0x7600,sat,((u16)n<<2)+4); }
+#endif
 void vblit(u8 x,u8 y,u8 w,u8 h,u8 sx,u16 sy){ vcmd(sx,sy,8+x*3,6+y,w*3,h,0,((x|w|sx)&1)?V_COPYP:V_COPY); }
 void voff(struct sp*s){ u8 x0=s->x&254; if(s->on){ s->on=0; vcmd(x0+8,262+s->y,x0+8,s->y+6,((s->x+s->w+1)&254)-x0,s->h,0,V_COPY); } }
 void vput(struct sp*s,u8 x,u8 y,u16 sx,u16 sy){

@@ -11,10 +11,16 @@ def asm(f,*d):
     if not os.path.exists(o): sys.exit(r.stdout)
     return open(o,'rb').read()
 def loading(png,dither=14,prev=None):
-    im=Image.open(png) if isinstance(png,str) else png; i,p=fit(im,dither=dither,fixed=[(0,0,0),(7,7,7)]); i=np.array(i)
-    i[198:212]=0; stamp(i,'LOADING...  CREATED BY MARK STRONKS',None,201,1)
+    """the packed picture must fit in 16K (the loader's buffer): less dither, then a little softer, until it does"""
+    from PIL import ImageFilter
+    im=(Image.open(png) if isinstance(png,str) else png).convert('RGB')
+    for d,r in [(d,0) for d in range(dither,1,-3)]+[(2,r/10) for r in range(3,21,2)]:
+        i,p=fit(im.filter(ImageFilter.GaussianBlur(r)) if r else im,h=198,dither=d,fixed=[(0,0,0),(7,7,7)]); i=np.vstack([i,np.zeros((14,256),int)]); stamp(i,'LOADING...  CREATED BY MARK STRONKS',None,201,1); z=pal(p)+strips(i)
+        if len(z)<=16384: break
+    else: sys.exit('the loading picture does not fit in 16K')
+    if (d,r)!=(dither,0): print('loading picture: dither',d,'blur',r,len(z),'bytes')
     if prev: preview(i,p,prev)
-    return pal(p)+strips(i)
+    return z
 def table(files,start):
     t=b''; b=start
     for n,d,s in files: t+=n.encode().ljust(12,b'\0')+b.to_bytes(2,'little')+len(d).to_bytes(2,'little')+bytes([s]); b+=blocks(d)

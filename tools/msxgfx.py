@@ -79,6 +79,9 @@ class Banks:
             if any(s.b[i:]): open(f,'wb').write(s.b[i] or b'\0')
             elif os.path.exists(f): os.remove(f)
         print('banks:',[len(x) for x in s.b if x])
+def sprite16(rows):
+    """text rows ('.' = open) -> 32 bytes for hs_pat()"""
+    r=[(x+'.'*16)[:16] for x in rows]+['.'*16]*16; b=[int(''.join('0' if c in '. ' else '1' for c in x),2) for x in r[:16]]; return bytes([v>>8 for v in b]+[v&255 for v in b])
 class Pieces:
     """many small pictures in one sheet: P=Pieces(B); P.add('G_DIE',[a,b,..]) (all the same size, width a multiple of 6 is fastest); P.done()
     -> G_DIE_X / _S (line) / _W / _H in banks.h; in C: SHOW(xb,y,G_DIE,k)"""

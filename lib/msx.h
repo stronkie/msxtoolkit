@@ -28,6 +28,14 @@ void vput(struct sp*s,u8 x,u8 y,u16 sx,u16 sy); void voff(struct sp*s);
 /* blit() with a picture from a sheet in the video memory: x and w in units of 3 pixels like blit(), sx in pixels, sy = line 512-1023 */
 void vblit(u8 xb,u8 y,u8 wb,u8 h,u8 sx,u16 sy);
 #define SHOW(x,y,N,k) vblit(x,y,N##_W/3,N##_H,N##_X+(k)*N##_W,N##_S)   /* piece k of family N, see msxgfx Pieces */
+/* 32 hardware sprites of 16 x 16, no flicker, no background to restore, at most 8 on one line; each line of a sprite has its own colour.
+   They live in lines 232-255 of the work space: do not use sput() / vput() while they are on. x = 0-239 (left edge -8..), y = 0-199, in pixels */
+void hs_on(void); void hs_off(void);
+void hs_pat(u8 n,const void*bits32);                   /* picture n = 0-63: msxgfx.sprite16() */
+void hs_col(u8 spr,const u8*pens16);                   /* 16 pens for the 16 lines of sprite spr */
+void hs_put(u8 spr,u8 x,u8 y,u8 pic); void hs_hide(u8 spr);   /* only in memory .. */
+void hs_show(u8 n);                                    /* .. until this puts sprites 0 to n-1 on the screen, right after in() */
+void vreg(u8 r,u8 v) A0;
 /* the video chip does the work, in pixels. y 0-211 screen (game area starts at 8,6), 256-467 background, 512-1023 banks (Banks.sheet) */
 void vcmd(u16 sx,u16 sy,u16 dx,u16 dy,u16 w,u16 h,u8 col,u8 cmd) A0; void vdone(void);
 #define V_COPY 0xD0                      /* fast copy: x and w even */

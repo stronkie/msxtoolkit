@@ -290,6 +290,19 @@ _vcmd::					; vcmd(sx,sy,dx,dy,w,h,colour,cmd) in pixels, y 0-255 screen, 256-51
 	ld	(de),a
 	jp	vexec
 _vdone::	jp	vwait
+_vreg::					; vreg(register, value)
+	ld	hl,#2
+	add	hl,sp
+	ld	e,(hl)
+	inc	hl
+	ld	a,(hl)
+	di
+	out	(0x99),a
+	ld	a,e
+	or	#0x80
+	out	(0x99),a
+	ei
+	ret
 _vpoke::				; vpoke(address, ptr, n): memory -> page 0 / 1, address = line * 128 + x / 2
 	call	vwait
 	ld	hl,#2
